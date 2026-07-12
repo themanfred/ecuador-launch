@@ -1,0 +1,27 @@
+# SSO 500 km from Santa Elena, azimuth 193 deg (south corridor, H2).
+mission:
+  name: s1_sso500
+  site: s1
+  vehicle: base500
+  azimuth_deg: 193.8   # study estimate ~193 [E]; refined by simulation for i=97.4 with Earth rotation
+  target_orbit:
+    name: sso500
+    altitude_km: 500.0
+    inclination_deg: 97.4     # SSO at 500 km [D]
+    tol_sma_km: 15.0
+    tol_inclination_deg: 1.0
+    min_perigee_km: 140.0
+    tol_ecc: 0.05        # [ASSUMPTION] open-loop 3-DOF guidance fidelity; no closed-loop circularization in scope
+  guidance:
+    pitchover_time_s: 9.69
+    pitch_kick_deg: 2.51
+    kick_duration_s: 8.0
+    stage2_pitch0_deg: 26.6
+    stage2_pitch1_deg: -2.06
+  simulation:
+    max_time_s: 1500.0
+    sample_dt_s: 1.0
+    cutoff_mode: energy_target
+  payload_mass_kg: 240.0   # nominal; solver max 254.4 kg [E]
+  seed: 42
+  description: "H2 reference: Santa Elena SSO corridor, retrograde component."

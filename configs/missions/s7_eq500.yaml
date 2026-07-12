@@ -1,0 +1,28 @@
+# Equatorial LEO 500 km from the S7 offshore platform, due east.
+# Captures the full ~465 m/s rotational contribution (H1 test case).
+mission:
+  name: s7_eq500
+  site: s7
+  vehicle: base500
+  azimuth_deg: 90.0
+  target_orbit:
+    name: eq500
+    altitude_km: 500.0
+    inclination_deg: 1.5      # min direct inclination ~ |site latitude|
+    tol_sma_km: 15.0
+    tol_inclination_deg: 1.0
+    min_perigee_km: 140.0
+    tol_ecc: 0.05        # [ASSUMPTION] open-loop 3-DOF guidance fidelity; no closed-loop circularization in scope
+  guidance:
+    pitchover_time_s: 11.2615
+    pitch_kick_deg: 3.7524
+    kick_duration_s: 8.0
+    stage2_pitch0_deg: 27.8716
+    stage2_pitch1_deg: 0.7998
+  simulation:
+    max_time_s: 1500.0
+    sample_dt_s: 1.0
+    cutoff_mode: energy_target
+  payload_mass_kg: 450.0   # nominal; solver max 474.5 kg [E]
+  seed: 42
+  description: "H1 reference: full equatorial advantage, east corridor (S7 only)."

@@ -1,0 +1,32 @@
+# Global defaults and corridor-classification rules (prefeasibility).
+defaults:
+  simulation:
+    rtol: 1.0e-9
+    atol: 1.0e-9
+    include_j2: true
+    include_drag: true
+    include_earth_rotation: true
+    upper_atmosphere: vallado_exponential
+  corridor_rules:
+    # H2/H3 thresholds — [ASSUMPTION] prefeasibility criteria, NOT
+    # certified range-safety casualty-expectation thresholds.
+    min_coast_clearance_km: 50.0
+    min_population_clearance_km: 50.0
+    population_threshold: 1000        # settlement size [inhabitants]
+    critical_phase_max_altitude_km: 100.0
+    launch_area_radius_km: 15.0       # controlled launch danger area around pad [ASSUMPTION]
+    green_violation_prob_max: 1.0e-3
+    green_violation_prob_ci_max: 3.0e-3
+    published_iip_resolution_deg: 0.1  # dual-use floor; do NOT lower
+  monte_carlo:
+    # Perturbation distributions [ASSUMPTION, literature values] (PRD)
+    n_samples_corridor: 500
+    n_samples_performance: 200
+    dispersions:
+      isp_rel_sigma: 0.01            # normal, +-1 %
+      thrust_rel_sigma: 0.02         # normal, +-2 %
+      dry_mass_rel_sigma: 0.03       # normal, +-3 %
+      density_rel_sigma: 0.10        # lognormal, +-10 %
+      wind_max_q_ms: 40.0            # truncated normal equivalent wind
+      azimuth_error_deg: 0.3         # normal
+      pitch_error_deg: 0.3           # normal

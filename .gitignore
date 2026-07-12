@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Environments
+.venv/
+venv/
+env/
+
+# Experiment outputs (regenerable; freeze released campaigns via DVC/Zenodo)
+experiments/*/
+!experiments/README.md
+
+# Data (versioned via DVC; only VERSIONS.md is tracked in git)
+data/raw/
+data/interim/
+data/processed/
+*.nc
+*.grib
+
+# MLflow
+mlruns/
+
+# Credentials — never commit CDS/Copernicus tokens
+.cdsapirc
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# scratch outputs (regenerable; reference numbers live in docs/decisions.md)
+experiments/_*.json
+
+# LaTeX build artifacts
+docs/paper/*.aux
+docs/paper/*.log
+docs/paper/*.out

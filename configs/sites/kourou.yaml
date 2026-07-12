@@ -1,0 +1,11 @@
+# Guiana Space Centre (CSG), Kourou — ELA pad area
+site:
+  id: kourou
+  name: "Guiana Space Centre (Kourou)"
+  latitude_deg: 5.236
+  longitude_deg: -52.775
+  altitude_m: 15.0
+  country: "France (French Guiana)"
+  data_label: "[D]"
+  source: "CNES/ESA public documentation; azimuth range -10.5 to 93.5 deg"
+  notes: "Reference near-equatorial site with open ocean to the east and north."

@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "eqls"
+version = "0.1.0"
+description = "EQLS - Ecuador Equatorial Launch Simulator: open, reproducible 3-DOF launch-site trade study (prefeasibility level)"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Thomas Freund", email = "tfreundc@gmail.com" }]
+keywords = ["astrodynamics", "launch", "3-DOF", "Monte Carlo", "Ecuador", "site-selection"]
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "pydantic>=2.5",
+    "PyYAML>=6.0",
+    "joblib>=1.3",
+]
+
+[project.optional-dependencies]
+io = ["pandas>=2.0", "pyarrow>=14"]
+viz = ["matplotlib>=3.8", "plotly>=5.18", "folium>=0.15"]
+geo = ["shapely>=2.0", "pyproj>=3.6", "geopandas>=0.14"]
+climate = ["xarray>=2023.12", "cdsapi>=0.6", "netcdf4>=1.6"]
+cli = ["typer>=0.9"]
+stats = ["SALib>=1.4"]
+tracking = ["mlflow>=2.9"]
+dev = ["pytest>=7.4", "pytest-cov>=4.1", "hypothesis>=6.90", "ruff>=0.1", "mypy>=1.7"]
+all = ["eqls[io,viz,geo,climate,cli,stats,tracking,dev]"]
+
+[project.scripts]
+eqls = "eqls.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "slow: long-running tests (validation gates, Monte Carlo)",
+    "validation: C0 validation-gate tests",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true

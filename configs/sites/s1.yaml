@@ -1,0 +1,14 @@
+# S1 — Santa Elena peninsula (Ancon-Anconcito-Punta Carnero), Ecuador
+# Source: parent study Table 5.1 (zone centroid, NOT a pad coordinate).
+site:
+  id: s1
+  name: "Santa Elena (Ancon-Anconcito-Punta Carnero)"
+  latitude_deg: -2.2
+  longitude_deg: -80.9
+  altitude_m: 30.0        # coastal terrace >30 m for tsunami margin [E]
+  country: Ecuador
+  data_label: "[E]"
+  source: "Prefactibilidad_Lanzamientos_Orbitales_Ecuador.docx, Tabla 5.1 (2026-07-10)"
+  notes: >
+    South corridor 170-215 deg over open Pacific; west 260-280 deg.
+    Arid coastal desert (Humboldt current), Salinas air base nearby.

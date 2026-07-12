@@ -1,0 +1,34 @@
+# med2000 — parametric medium launcher, 2000 kg-to-LEO class, LOX/CH4.
+# Sized with Tsiolkovsky: dv 9.3 km/s, Isp1 300/330, Isp2 355 vac,
+# eps1 7 %, eps2 9 % [ASSUMPTION]. GLOW ~86 t inside the study's
+# 75-130 t range (Tabla 12.2, scenario B [E]).
+vehicle:
+  name: med2000
+  propellant_type: "LOX/CH4"
+  stages:
+    - name: stage1
+      dry_mass: 4600.0
+      propellant_mass: 61000.0
+      n_engines: 1
+      engine:
+        name: med-1
+        thrust_sl: 1120000.0    # [N] liftoff T/W ~ 1.3
+        thrust_vac: 1230000.0
+        isp_sl: 300.0
+        isp_vac: 330.0
+    - name: stage2
+      dry_mass: 1500.0
+      propellant_mass: 15200.0
+      n_engines: 1
+      engine:
+        name: med-2
+        thrust_sl: 130000.0
+        thrust_vac: 145000.0
+        isp_sl: 318.0
+        isp_vac: 355.0
+  fairing_mass: 350.0
+  fairing_jettison_altitude: 110000.0
+  interstage_coast: 5.0
+  drag:
+    frontal_area: 7.07          # [m^2] 3.0 m diameter [ASSUMPTION]
+  payload_mass: 2000.0

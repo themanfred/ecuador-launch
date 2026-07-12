@@ -1,0 +1,22 @@
+# Campaign C1 — performance matrix (H1, RQ1, RQ4).
+# GATED: do not execute until `eqls validate --gates all` passes (C0).
+campaign:
+  name: c1_performance
+  gate: "C0 (all) must PASS; see experiments/validation/gates_report.json"
+  master_seed: 20260711
+  sites: [s1, s7, kourou, ksc, vandenberg, alcantara]
+  orbits: [eq500, i45, sso500, polar500]     # gto deferred: needs upper-stage restart model [ASSUMPTION]
+  vehicles: [micro150, base500, med2000]
+  propellants: [RP-1, CH4]                   # via vehicle variants
+  mc_replicas_per_point: 200
+  outputs:
+    max_payload: true
+    dv_budget: true
+    bootstrap_ci: {n_resamples: 10000, alpha: 0.05}
+  hypothesis_tests:
+    H1:
+      metric: relative payload difference S7 vs KSC (i<=10 deg), S1 vs Vandenberg (SSO)
+      accept_if: "CI95 lower bound of relative improvement > 12 % (one-sided, Holm-Bonferroni)"
+  notes: >
+    Guidance profile re-optimized per (site, azimuth, vehicle, orbit)
+    nominal point; MC replicas reuse the nominal profile [ASSUMPTION].

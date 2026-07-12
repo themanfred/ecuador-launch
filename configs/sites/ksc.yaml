@@ -1,0 +1,11 @@
+# Kennedy Space Center / Cape Canaveral, Florida (LC-39 area)
+site:
+  id: ksc
+  name: "Kennedy Space Center / Cape Canaveral"
+  latitude_deg: 28.573
+  longitude_deg: -80.649
+  altitude_m: 3.0
+  country: "USA"
+  data_label: "[D]"
+  source: "NASA public documentation (LC-39A vicinity)"
+  notes: "Reference mid-latitude eastern range; azimuths ~35-120 deg."

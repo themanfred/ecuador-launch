@@ -1,0 +1,11 @@
+# Vandenberg Space Force Base, California (SLC-4 area)
+site:
+  id: vandenberg
+  name: "Vandenberg SFB"
+  latitude_deg: 34.632
+  longitude_deg: -120.611
+  altitude_m: 100.0
+  country: "USA"
+  data_label: "[D]"
+  source: "USSF public documentation (SLC-4 vicinity)"
+  notes: "Reference polar/SSO site; southward corridor over Pacific."

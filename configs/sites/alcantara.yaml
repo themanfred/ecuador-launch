@@ -1,0 +1,11 @@
+# Alcantara Launch Center (CLA), Maranhao, Brazil
+site:
+  id: alcantara
+  name: "Alcantara Launch Center"
+  latitude_deg: -2.373
+  longitude_deg: -44.396
+  altitude_m: 50.0
+  country: "Brazil"
+  data_label: "[D]"
+  source: "AEB/CLA public documentation"
+  notes: "Equatorial reference with ocean to the northeast; nominal inclinations 2-100 deg."

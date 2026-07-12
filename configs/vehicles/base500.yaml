@@ -1,0 +1,36 @@
+# base500 — parametric two-stage LOX/RP-1 vehicle, 500 kg-to-LEO class.
+# Sized with Tsiolkovsky (eqls.vehicle.sizing) from the parent study's
+# parameters [ASSUMPTION]: Isp1 280/306 s (sl/vac), Isp2 340 s vac,
+# eps1 = 8 %, eps2 = 10 %, design dv 9.3 km/s. GLOW ~24.6 t sits inside
+# the study's 18-35 t range for scenario A (Tabla 12.2 [E]).
+# It represents a vehicle CLASS, not any real commercial design.
+vehicle:
+  name: base500
+  propellant_type: "LOX/RP-1"
+  stages:
+    - name: stage1
+      dry_mass: 1538.0          # [kg] eps1 = 8 % [ASSUMPTION]
+      propellant_mass: 17683.0  # [kg]
+      n_engines: 1
+      engine:
+        name: gen-1
+        thrust_sl: 320000.0     # [N]  liftoff T/W ~ 1.33 [ASSUMPTION]
+        thrust_vac: 350000.0    # [N]
+        isp_sl: 280.0           # [s]  parent study range 285-300 avg [ASSUMPTION]
+        isp_vac: 306.0          # [s]
+    - name: stage2
+      dry_mass: 464.0           # [kg] eps2 = 10 % [ASSUMPTION]
+      propellant_mass: 4174.0   # [kg]
+      n_engines: 1
+      engine:
+        name: gen-2
+        thrust_sl: 36000.0      # [N] (never used at sea level)
+        thrust_vac: 40000.0     # [N]
+        isp_sl: 306.0           # [s]
+        isp_vac: 340.0          # [s]  parent study 335-350 [ASSUMPTION]
+  fairing_mass: 120.0           # [kg] [ASSUMPTION]
+  fairing_jettison_altitude: 110000.0  # [m] [ASSUMPTION]
+  interstage_coast: 5.0         # [s] [ASSUMPTION]
+  drag:
+    frontal_area: 2.01          # [m^2] 1.6 m diameter [ASSUMPTION]
+  payload_mass: 500.0           # [kg] nominal; overridden by payload solver

@@ -1,0 +1,16 @@
+# S7 — Pacific offshore platform (ship/platform), equatorial Pacific
+# Representative point ~350 km offshore; the C3 campaign sweeps
+# offshore distance 100-1000 km. Fixed-point model in v1 (no sea-state
+# platform drift) [ASSUMPTION].
+site:
+  id: s7
+  name: "Pacific offshore platform (equatorial)"
+  latitude_deg: -1.5
+  longitude_deg: -84.0
+  altitude_m: 0.0
+  country: "International waters / Ecuador EEZ"
+  data_label: "[ASSUMPTION]"
+  source: "Prefactibilidad_Lanzamientos_Orbitales_Ecuador.docx, Tabla 5.1: ~1-2 S, 83-85 W (2026-07-10)"
+  notes: >
+    Enables east corridor 70-110 deg with stage-1 splashdown in ocean;
+    coast crossing above ~110 km altitude to be verified by campaign C3/RQ3.

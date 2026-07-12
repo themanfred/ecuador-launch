@@ -1,0 +1,27 @@
+# Reference: KSC eastward LEO at minimum inclination ~28.6.
+mission:
+  name: ksc_leo285
+  site: ksc
+  vehicle: base500
+  azimuth_deg: 90.0
+  target_orbit:
+    name: leo285
+    altitude_km: 500.0
+    inclination_deg: 28.6    # ~ min direct inclination for site latitude [E]
+    tol_sma_km: 15.0
+    tol_inclination_deg: 1.5
+    min_perigee_km: 140.0
+    tol_ecc: 0.05        # [ASSUMPTION] open-loop 3-DOF guidance fidelity; no closed-loop circularization in scope
+  guidance:
+    pitchover_time_s: 11.2615
+    pitch_kick_deg: 3.7524
+    kick_duration_s: 8.0
+    stage2_pitch0_deg: 27.8716
+    stage2_pitch1_deg: 0.7998
+  simulation:
+    max_time_s: 1500.0
+    sample_dt_s: 1.0
+    cutoff_mode: energy_target
+  payload_mass_kg: 450.0   # nominal; solver max 474.5 kg [E]
+  seed: 42
+  description: "Reference: KSC eastward LEO at minimum inclination ~28.6. Guidance re-tuned per site via eqls.vehicle.performance.optimize_guidance."

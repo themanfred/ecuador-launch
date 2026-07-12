@@ -1,0 +1,694 @@
+% EQLS preprint — compile with pdfLaTeX (Overleaf-ready, TeX Live >= 2020)
+% Target: IAC 2027 / Acta Astronautica (adapt to elsarticle/IAC class at submission)
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{authblk}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+
+\graphicspath{{figures/}}
+\captionsetup{font=small,labelfont=bf}
+
+\newcommand{\dvv}{\Delta v}
+\newcommand{\lD}{[D]}   % published data
+\newcommand{\lE}{[E]}   % computed estimate
+\newcommand{\lA}{[ASSUMPTION]}
+
+\title{An Open, Reproducible 3-DOF Trade Study for Equatorial Pacific
+Launch Sites: Methodology, Validation, and Preliminary Results for Ecuador}
+
+\author[1]{Thomas Freund}
+\affil[1]{Independent researcher, Ecuador --- tfreundc@gmail.com}
+\date{Draft v0.2 --- 12 July 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Public debate about a prospective Ecuadorian spaceport rests on a
+qualitative claim---``launching from the equator saves fuel''---that has
+never been quantified in an open, reproducible way for Pacific-coast
+sites, where the ocean lies to the west while efficient orbits launch
+east. We present EQLS, an open-source 3-DOF launch simulator over a
+rotating Earth (point-mass $+J_2$ gravity, US Standard Atmosphere 1976,
+pressure-interpolated thrust, open-loop parametric guidance) designed to
+\emph{test, and potentially refute}, the central theses of a 2026
+prefeasibility study: that the ${\sim}465$~m/s equatorial rotation
+advantage monetizes only at low inclinations, and that a safe
+sun-synchronous (SSO) corridor exists south of Santa Elena
+($2.2^{\circ}$S). The simulator passes three validation gates: an
+analytic circular-orbit test to $2.3\times10^{-11}$ relative error, and
+reproduction of publicly documented Electron (SSO) and Falcon~9 (LEO)
+ascent profiles to 1.5\,\% and 0.6\,\% on time-to-cutoff,
+respectively---after two initial validation failures whose diagnosis
+(transfer-orbit versus circular-orbit insertion; recovery propellant
+reserves) we report in full. Preliminary results with a frozen
+500-kg-class two-stage vehicle quantify the equatorial trade: 475~kg to
+a 500~km equatorial orbit launching east from an offshore platform
+versus 254~kg to SSO from Santa Elena---and a near-null payload
+difference ($\pm0.3$\,\%) between equal-latitude sites (offshore Ecuador
+vs.\ Kourou). A Latin-hypercube Monte Carlo corridor analysis
+($N{=}2000$ per azimuth) finds that southward azimuths
+$185$--$192^{\circ}$ violate a 50~km coastal-clearance criterion with
+probability 0.19--0.30 under literature-level dispersions, with
+violating stage-1 drop points clustering off the Talara coastal bulge in
+Peru ($4.6^{\circ}$S)---a quantitative, geographically specific
+constraint on the corridor hypothesis that qualitative studies could not
+produce. We discuss why free-flight drop dispersion is a conservative
+prefeasibility indicator rather than a casualty expectation, and outline
+the factorial campaigns that will decide the study's four hypotheses.
+\end{abstract}
+
+\noindent\textbf{Keywords:} launch site selection; equatorial launch;
+sun-synchronous orbit; range safety; 3-DOF simulation; reproducible
+research; Ecuador
+
+\section{Introduction}
+
+Ecuador's equatorial latitude is regularly cited as a natural advantage
+for orbital launch. The physics behind the claim is elementary---a pad
+on the equator moves east at 465.1~m/s, and equal-latitude sites can
+inject directly into zero-inclination orbits without plane changes---but
+the \emph{net} value of that advantage for a real site depends on
+trajectory-dependent losses, on the achievable launch corridors, and on
+the geography downrange, none of which are captured by the closed-form
+expression $465\cos\varphi$.
+
+A 2026 multidisciplinary prefeasibility study~\cite{prefeasibility2026}
+concluded, counter to the popular narrative, that Ecuador's decisive
+constraint is not latitude but \emph{corridor geometry}: the Pacific
+lies to the west, while efficient orbits launch east over the Andes,
+Amazonia, and three sovereign neighbors. The study identified a niche
+instead---southward launches to polar and sun-synchronous orbits (SSO)
+from the Santa Elena peninsula ($2.2^{\circ}$S)---and estimated, with
+explicitly labeled uncertainty, that (i)~the rotational advantage is
+worth 15--25\,\% of payload only at low inclinations, (ii)~an SSO
+corridor at azimuth ${\sim}193^{\circ}$ clears the Peruvian coast, and
+(iii)~the continental eastward corridor is infeasible at any reasonable
+dogleg cost.
+
+Those three claims were estimates (\lE{} in the study's labeling
+convention), not calculations. This paper presents the simulator built
+to convert them into reproducible numbers: \textbf{EQLS} (Ecuador
+Equatorial Launch Simulator), an open-source Python library and CLI
+implementing 3-DOF ascent dynamics over a rotating Earth, decomposed
+$\dvv$ budgets, payload capacity solvers, instantaneous-impact-point
+(IIP) corridor analysis, and Latin-hypercube Monte Carlo dispersion
+campaigns. Two design principles distinguish it from a conventional
+mission-analysis tool:
+
+\begin{enumerate}
+\item \textbf{Falsifiability.} The experiment matrix, statistical
+criteria, and verdict thresholds were fixed \emph{before} production
+campaigns, and the software reports infeasibility and validation
+failures rather than masking them. Section~\ref{sec:validation} includes
+the full failure history of our own validation gates.
+\item \textbf{Deliberate scope restriction.} EQLS is a civil
+prefeasibility tool: strictly 3-DOF (no attitude dynamics, no
+closed-loop guidance), open-literature physics
+only~\cite{vallado,curtis}, published IIP traces quantized to
+$\geq0.1^{\circ}$, and dispersions released only as aggregated ellipses.
+These limits, enforced in code rather than by policy alone, keep the
+tool useful for site screening while excluding operational-guidance use.
+\end{enumerate}
+
+\section{Problem statement and hypotheses}
+\label{sec:problem}
+
+Given a parametric two-stage vehicle (500~kg-to-LEO class) and candidate
+sites \{Santa Elena (S1), Pacific offshore platform (S7), Kourou,
+Kennedy Space Center, Vandenberg, Alc\^antara\}, determine for each site
+$\times$ azimuth $\times$ target-orbit combination: the total $\dvv$ and
+its decomposition; the maximum deliverable payload; the IIP ground trace
+during powered flight; the $3\sigma$ dispersion ellipses of stage-1 drop
+zones; and the corridor verdict against coastline and population
+clearances.
+
+The parent study's theses are formalized as falsifiable hypotheses:
+
+\begin{itemize}
+\item \textbf{H1} --- for orbits with $i\leq10^{\circ}$, launching from
+S7 delivers ${\geq}12$\,\% more payload than from KSC ($28.5^{\circ}$N)
+with the same vehicle; for SSO the S1-vs-Vandenberg difference is
+${\leq}2$\,\%.
+\item \textbf{H2} --- at least one azimuth in $[185^{\circ},
+200^{\circ}]$ from S1 keeps the IIP trace, including $3\sigma$
+dispersions, ${\geq}50$~km from every coastline and every settlement
+${>}1000$ inhabitants during the sub-100~km phase.
+\item \textbf{H3} --- every eastward azimuth in $[70^{\circ},
+110^{\circ}]$ from continental sites overflies population during early
+powered flight, and no dogleg with penalty ${\leq}400$~m/s repairs it.
+\item \textbf{H4} --- S1 offers ${\geq}20$\,\% more launch days per year
+than Kourou under identical weather commit criteria (preliminary; ERA5
+reanalysis).
+\end{itemize}
+
+This paper reports the validated methodology and \emph{preliminary}
+evidence bearing on H1 and H2; the formal statistical verdicts
+(bootstrap confidence intervals, Holm--Bonferroni family correction)
+await the full campaigns (Section~\ref{sec:future}).
+
+\section{Methodology}
+\label{sec:method}
+
+\subsection{Dynamics}
+
+The translational state $\mathbf{y}=[\mathbf{r},\mathbf{v},m]$ evolves
+in an Earth-centered pseudo-inertial frame (ECI):
+\begin{align}
+\dot{\mathbf{r}} &= \mathbf{v},\\
+\dot{\mathbf{v}} &= \mathbf{a}_{\mathrm{grav}}(\mathbf{r})
+ + \mathbf{a}_{J_2}(\mathbf{r})
+ + \mathbf{a}_{\mathrm{drag}}(\mathbf{r},\mathbf{v},m)
+ + \mathbf{a}_{\mathrm{thrust}}(t,\mathbf{r},\mathbf{v},m),\\
+\dot{m} &= -\,T(t)\,/\,\bigl(I_{sp}(p_{\mathrm{amb}})\,g_0\bigr),
+\end{align}
+with point-mass $+J_2$ gravity (Vallado eq.~8-30~\cite{vallado}),
+aerodynamic drag opposing the velocity relative to the co-rotating
+atmosphere
+$\mathbf{v}_{\mathrm{rel}}=\mathbf{v}-\boldsymbol{\omega}_{\oplus}\times\mathbf{r}$
+(the term where the equatorial advantage physically lives), and thrust
+magnitude interpolated with ambient pressure at constant mass flow,
+$T(p)=T_{\mathrm{vac}}-(T_{\mathrm{vac}}-T_{\mathrm{sl}})\,p/p_0$. The
+ECI $x$-axis is aligned with the ECEF $x$-axis at launch epoch
+(simplified sidereal model \lA); all study questions depend on relative
+geometry, so epoch-relative RAAN is immaterial. Geodetic conversions use
+WGS-84 throughout.
+
+Integration is by adaptive 8th-order Runge--Kutta (DOP853,
+\texttt{scipy.integrate.solve\_ivp}~\cite{scipy}) at
+$\mathrm{rtol}=\mathrm{atol}=10^{-9}$, with \emph{terminal events} at
+every discontinuity---propellant depletion, stage separation, fairing
+jettison, target-energy cutoff, ground impact---and restart after each,
+so no discontinuity is integrated across. The exact event state is
+appended to the recorded series; near orbital speed the semi-major axis
+changes by ${\sim}75$~km per second of burn, so omitting the event
+sample is a 0.1\,\%-class error we detected and regression-tested.
+
+\subsection{Environment}
+
+Atmosphere is the US Standard Atmosphere 1976~\cite{us76}, exact
+piecewise-analytic to 86~km, above which an explicit policy applies:
+piecewise-exponential density (Vallado Table~8-4) to 1000~km, or zero
+(for ablation studies). No silent extrapolation is permitted. Monte
+Carlo environment dispersions (density scale factor, steady equivalent
+wind) enter through the same interface.
+
+\subsection{Vehicle}
+
+The vehicle is a \emph{class representative}, not any commercial design
+\lA: a two-stage LOX/RP-1 expendable sized by the rocket equation from
+the parent study's parameters ($I_{sp,1}=280/306$~s SL/vac,
+$I_{sp,2}=340$~s vac, structural fractions 8\,\%/10\,\%, design $\dvv$
+9.3~km/s), giving GLOW ${\approx}24.4$~t---inside the study's 18--35~t
+range for the 500~kg class. Engine models enforce internal consistency
+(thrust ratio equals $I_{sp}$ ratio at constant mass flow). Sizing by
+Tsiolkovsky is used \emph{only} to generate the parametric family; all
+performance numbers come from numerical propagation.
+
+\subsection{Guidance}
+
+Guidance is open-loop and parametric, per the 3-DOF scope: vertical rise
+to $t_{\mathrm{po}}$; a linear pitch kick toward the launch azimuth;
+zero-angle-of-attack gravity turn (thrust along
+$\mathbf{v}_{\mathrm{rel}}$) to MECO; and a stage-2 linear pitch program
+(angle above local horizontal, linear in burn fraction). The four
+profile parameters are optimized per mission by multi-start
+Nelder--Mead, maximizing propellant margin subject to near-circular
+insertion; the search uses relaxed tolerances but every reported
+solution is re-flown at production tolerances. Second-stage cutoff
+(SECO) triggers on specific orbital energy matching the target
+semi-major axis, so the achieved SMA equals the target to integrator
+tolerance and residual propellant is the feasibility margin.
+
+The open-loop profile achieves eccentricity ${\approx}0.045$ at
+insertion; real closed-loop upper stages achieve ${<}0.005$. We
+therefore carry $\mathrm{tol}_{e}=0.05$ as a guidance-fidelity allowance
+\lA---a known, quantified gap between the 3-DOF scope and flight
+practice, not an integrator artifact.
+
+\subsection{$\Delta v$ accounting}
+\label{sec:dv}
+
+Each budget term is the time integral of one acceleration term projected
+on the instantaneous inertial velocity direction $\hat{\mathbf{v}}$:
+\begin{equation}
+\dvv_{\mathrm{prop}}=\!\int\!\frac{T}{m}\,dt,\quad
+L_{\mathrm{grav}}=-\!\int\!\mathbf{a}_{g}\!\cdot\!\hat{\mathbf{v}}\,dt,\quad
+L_{\mathrm{drag}}=-\!\int\!\mathbf{a}_{D}\!\cdot\!\hat{\mathbf{v}}\,dt,\quad
+L_{\mathrm{steer}}=\!\int\!\frac{T}{m}\bigl(1-\hat{\mathbf{u}}\!\cdot\!\hat{\mathbf{v}}\bigr)\,dt.
+\end{equation}
+Because $d|\mathbf{v}|/dt$ is exactly the sum of these projections, the
+closure identity
+$|\mathbf{v}_f|-|\mathbf{v}_0| = \dvv_{\mathrm{prop}}-L_{\mathrm{grav}}
+-L_{\mathrm{drag}}-L_{\mathrm{steer}}$
+holds in the continuum and the numerical residual (${<}0.3$\,\% of
+propulsive $\dvv$ in all reported runs) measures quadrature error
+only---no term is double-counted by construction. The rotational
+contribution is reported as the pad's inertial speed
+$|\mathbf{v}_0|=465\cos\varphi$~m/s.
+
+\subsection{Payload capacity}
+
+Maximum payload per site $\times$ azimuth $\times$ orbit is found by
+bounded bisection (Brent) on a continuous feasibility margin: residual
+stage-2 propellant at energy cutoff when insertion succeeds, or the
+Tsiolkovsky-equivalent propellant deficit when it does not. Monotonicity
+of the margin in payload is property-tested. Infeasible cases return
+\texttt{not\_feasible} with the dominant constraint; no result is
+extrapolated.
+
+\subsection{IIP and corridor rules}
+\label{sec:corridorrules}
+
+The instantaneous impact point is computed by ballistic propagation
+(gravity $+$ drag, no thrust) of each ascent state to zero geodetic
+altitude. Corridor classification against Natural Earth coastlines and
+populated places ${\geq}1000$ inhabitants~\cite{naturalearth} applies
+the prefeasibility rules: GREEN requires all nominal clearances
+${\geq}50$~km \emph{and} Monte Carlo violation probability ${<}10^{-3}$
+with a Wilson 95\,\% CI upper bound ${<}3\times10^{-3}$; AMBER marks
+partial compliance or missing dispersion analysis; RED marks clearance
+violations or critical-phase overflight, always with recorded causes.
+
+Two methodological points deserve emphasis. First, at $t=0$ the IIP
+\emph{is} the launch pad, so a literal 50~km clearance rule would flag
+every coastal launch site on Earth; IIP points within a 15~km launch
+danger area \lA---the zone that is evacuated and controlled at
+launch---are excluded from the downrange clearance metric. Second, a
+binomial-statistics constraint the parent study missed: with zero
+observed violations the Wilson CI upper bound at $N=500$ is
+$7.6\times10^{-3}$, so the study's suggested $N=500$ \emph{cannot
+certify GREEN under its own CI rule}; $N\gtrsim1250$ is required. We run
+$N=2000$.
+
+\subsection{Monte Carlo}
+
+Dispersions follow the parent study's literature values \lA: $I_{sp}$
+$\pm1$\,\%, thrust $\pm2$\,\%, dry mass $\pm3$\,\% (normal, $1\sigma$);
+atmospheric density $\pm10$\,\% (lognormal); equivalent steady wind
+${\leq}40$~m/s (truncated normal); azimuth/pitch initialization
+$\pm0.3^{\circ}$. Sampling is Latin hypercube (scipy QMC) with recorded
+seeds; campaigns are embarrassingly parallel. For corridor work, samples
+propagate to stage-1 separation only, then ballistically to the drop
+point---a $3\times$ cost reduction with no effect on drop statistics.
+Stage-drop ellipses are fitted in a local azimuthal-equidistant
+projection; the $k\sigma$ ellipse has semi-axes $k\sqrt{\lambda_i}$ of
+the sample covariance (2-D coverage 39.3/86.5/98.9\,\% for $k=1/2/3$).
+
+\subsection{Reproducibility and dual-use policy}
+
+Every scenario is a YAML file; every run freezes its resolved
+configuration, SHA-256 config hash, seed, package versions, and git
+commit. Geodata versions are pinned by SHA-256. Every published figure
+carries its regeneration command. Dual-use limits are enforced in code:
+published IIP traces raise an error below $0.1^{\circ}$ resolution;
+ellipse exports round centers to $0.1^{\circ}$; per-sample impact
+coordinates never leave internal experiment storage.
+
+\section{Verification and validation}
+\label{sec:validation}
+
+\subsection{Gate C0.1 --- analytic circular orbit}
+
+One full period at 500~km altitude with production integrator settings
+(Table~\ref{tab:c01}).
+
+\begin{table}[htbp]
+\centering\small
+\caption{Gate C0.1: analytic circular orbit at 500~km, one period,
+DOP853 at $\mathrm{rtol}=\mathrm{atol}=10^{-9}$.}
+\label{tab:c01}
+\begin{tabular}{lcccc}
+\toprule
+Metric & Analytic & Simulated & Rel.\ error & Tolerance\\
+\midrule
+Orbital velocity [m/s] & 7\,612.608 & 7\,612.608 & $2.3\times10^{-11}$ & $<10^{-6}$\\
+Position return [m] & 0 & 0.017 & $2.5\times10^{-9}$ & $<10^{-6}$\\
+Energy drift & --- & --- & $5.5\times10^{-11}$ & $<10^{-6}$\\
+Ang.-momentum drift & --- & --- & $2.7\times10^{-11}$ & $<10^{-6}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Gates C0.2/C0.3 --- historical flights, including the
+failure history}
+
+The gates require reproducing publicly documented Electron (SSO) and
+Falcon~9 (LEO) ascents within 5\,\% on $t_{\mathrm{SECO}}$ and insertion
+speed, using published masses and engine data \lD, with only the
+(unpublished) guidance profile optimized. We report the full history
+because the failures are methodologically instructive.
+
+\paragraph{First attempt --- both gates failed} ($t_{\mathrm{SECO}}$
+errors of $-30$\,\% and $-17$\,\%). Diagnosis isolated two
+reference-profile errors, not propagator errors: (i)~Electron's second
+stage inserts into a ${\sim}250\times500$~km \emph{transfer ellipse} at
+SECO ${\approx}$T+9:32, with a kick stage circularizing
+later~\cite{nsf,sfn}---our reference had assumed direct circular
+injection; (ii)~real vehicles throttle during ascent, so full-thrust
+burns systematically undershoot documented burn durations.
+
+\paragraph{Corrected profiles} Documented webcast timelines \lD{} set
+the target events; one effective average throttle per stage is
+\emph{derived} from the documented burn duration (propellant $\div$
+(full mass flow $\times$ duration)) and labeled \lE---a deterministic
+transformation of public data, not a free calibration parameter. Result:
+\textbf{C0.2 passed} ($t_{\mathrm{SECO}}$ 563.4~s vs.\ 572~s, 1.5\,\%;
+insertion speed 1.3\,\%). \textbf{C0.3 still failed marginally}
+(5.15\,\% vs.\ the 5\,\% gate).
+
+\paragraph{C0.3 diagnosis} The model flew the booster expendable, but
+Starlink-class boosters reserve ${\sim}38$~t of stage-1 propellant for
+recovery \lE, which lowers the effective ascent burn rate and delays
+SECO. With the reserve modeled (riding down with the booster):
+\textbf{C0.3 passed}---$t_{\mathrm{SECO}}$ 523.9~s vs.\ 527~s
+(0.58\,\%), insertion speed 7\,605 vs.\ 7\,799~m/s (2.5\,\%).
+
+Webcast-derived event times carry $\pm20$~s read-off uncertainty,
+comparable to the 5\,\% gate on $t_{\mathrm{SECO}}$; we state this
+rather than over-claim precision. The 2--2.5\,\% insertion-speed bias
+(fast) is consistent with the known 3-DOF tendency to underestimate
+losses, and is the reason payload results are used \emph{comparatively}
+across sites rather than as absolute performance predictions.
+
+\subsection{Numerical test suite}
+
+The 95-test suite includes energy conservation in coast, geodetic
+round-trips at all latitudes, US76 against tabulated values, $J_2$
+reference magnitudes at equator and pole, mass-depletion timing, event
+ordering, bit-identical seed repeatability, payload-margin monotonicity,
+and the physical property that pad inertial speed decreases with
+latitude. Dynamics-core coverage is 88--100\,\% per module.
+
+\section{Preliminary results}
+\label{sec:results}
+
+All numbers in this section are \lE---computed estimates with the frozen
+base500 vehicle---and regenerate from the commands in
+Section~\ref{sec:repro}.
+
+\subsection{Reference missions}
+
+Two open-loop-guided reference ascents, both achieving target-orbit
+compliance at production tolerances, are summarized in
+Table~\ref{tab:ref} and Figures~\ref{fig:traj3d}--\ref{fig:dv}.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Reference missions (frozen base500 vehicle; all values \lE).}
+\label{tab:ref}
+\begin{tabular}{lcc}
+\toprule
+ & S1 $\to$ SSO 500 km & S7 $\to$ eq.\ 500 km\\
+ & (az.\ $193.8^{\circ}$) & (az.\ $90^{\circ}$)\\
+\midrule
+Payload flown [kg] & 240 & 450\\
+Achieved orbit [km] & $192\times808$ & $163\times837$\\
+Inclination [$^{\circ}$] & 97.40 & 1.49\\
+SECO [s] & 493.7 & 494.5\\
+Propulsive $\dvv$ [m/s] & 9\,764 & 9\,110\\
+Gravity loss [m/s] & 1\,137 & 768\\
+Aerodynamic loss [m/s] & 63 & 92\\
+Steering loss [m/s] & 1\,062 & 698\\
+Rotation at pad [m/s] & 465 (opposed) & $+465$ (banked)\\
+Closure residual [m/s] & $-22.4$ (0.23\,\%) & $-20$ class\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two azimuth refinements emerged that closed-form treatments miss:
+reaching $i=97.4^{\circ}$ from $2.2^{\circ}$S requires ground azimuth
+$193.8^{\circ}$ (the study estimated ${\sim}193^{\circ}$), and a
+\emph{true polar} orbit requires $186.5^{\circ}$, not $180^{\circ}$,
+because the pad's eastward velocity drags the plane prograde.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.8\textwidth]{fig1_trajectory3d_s1sso.png}
+\caption{3-DOF ascent from Santa Elena at azimuth $193.8^{\circ}$ (ECI
+frame) with flight events; dashed ring marks the 500~km target
+(equatorial projection). Reproduce: \texttt{eqls visualize <run\_id>
+--mode 3d}.}
+\label{fig:traj3d}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}[t]{.49\textwidth}
+  \includegraphics[width=\linewidth]{fig2a_profiles_s1sso.png}
+  \caption{S1 $\to$ SSO 500 km.}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{.49\textwidth}
+  \includegraphics[width=\linewidth]{fig2b_profiles_s7eq.png}
+  \caption{S7 $\to$ equatorial 500 km.}
+\end{subfigure}
+\caption{Flight profiles (altitude, inertial velocity, mass, dynamic
+pressure, thrust acceleration, Mach); vertical lines mark flight events.
+Max-Q ${\approx}39$~kPa at T+67~s for the SSO case.}
+\label{fig:profiles}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}[t]{.49\textwidth}
+  \includegraphics[width=\linewidth]{fig3a_dv_s1sso.png}
+  \caption{S1 $\to$ SSO.}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{.49\textwidth}
+  \includegraphics[width=\linewidth]{fig3b_dv_s7eq.png}
+  \caption{S7 $\to$ equatorial east.}
+\end{subfigure}
+\caption{$\Delta v$ budgets: required (final inertial velocity plus
+losses) versus supplied (pad rotation plus propulsion); the closure
+residual quantifies quadrature error only (Section~\ref{sec:dv}).}
+\label{fig:dv}
+\end{figure}
+
+\subsection{The equatorial trade}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Maximum payload by bounded bisection, common methodology
+(all \lE).}
+\label{tab:payload}
+\begin{tabular}{lc}
+\toprule
+Case & Max payload [kg]\\
+\midrule
+S7 offshore platform, east to 500 km equatorial & 474.5\\
+Kourou, east to 500 km near-equatorial & 473.5\\
+S1 Santa Elena, south to 500 km polar & 289.4\\
+S1 Santa Elena, SSO 500 km (az.\ $193.8^{\circ}$) & 254.4\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The near-identical S7/Kourou result ($\Delta=0.25$\,\%) is a sanity
+check the simulator was required to recover without tuning:
+equal-latitude sites are equal-performance sites. The east-vs-SSO gap
+for Ecuadorian sites---475 vs.\ 254~kg, a 46\,\% payload penalty---is
+\emph{larger} than the parent study's 15--25\,\% estimate, because
+payload fraction amplifies $\dvv$ differences on a margin-limited
+vehicle. Whether the H1 threshold (${\geq}12$\,\% advantage vs.\ KSC at
+$i\leq10^{\circ}$) holds, with confidence intervals over vehicle classes
+and dispersions, is precisely what campaign C1 will decide; the
+preliminary numbers point in the hypothesized direction but with a
+magnitude sensitive to vehicle sizing---a nuance absent from the
+qualitative debate.
+
+\subsection{The Santa Elena SSO corridor: first Monte Carlo verdicts}
+\label{sec:corridor}
+
+The H2 sweep (azimuths $185$--$200^{\circ}$, $1^{\circ}$ steps,
+$N=2000$ LHS samples per azimuth) tests whether any azimuth keeps the
+corridor ${\geq}50$~km clear of coastlines and settlements under
+$3\sigma$ dispersions. Table~\ref{tab:sweep} lists the verdicts
+available at drafting time; Figures~\ref{fig:iip} and \ref{fig:map} show
+the published IIP traces and the verdict map.
+
+\begin{table}[htbp]
+\centering\small
+\caption{S1 SSO corridor sweep, $N=2000$ LHS samples per azimuth
+(prefeasibility rules of Section~\ref{sec:corridorrules}). Minimum
+clearances are for the nominal downrange IIP trace outside the 15~km
+launch danger area; $P_{\mathrm{viol}}$ is the fraction of dispersed
+stage-1 drop points within 50~km of a coastline or settlement.
+Azimuths $194$--$200^{\circ}$ were still executing at drafting time and
+will complete this table in the final version.}
+\label{tab:sweep}
+\begin{tabular}{ccccc}
+\toprule
+Azimuth [$^{\circ}$] & Verdict & Min.\ coast clr.\ [km] &
+$P_{\mathrm{viol}}$ & Wilson CI$_{95}$ high\\
+\midrule
+185 & RED & 2.9 & 0.304 & 0.325\\
+186 & RED & 1.2 & 0.287 & 0.307\\
+187 & RED & 3.0 & 0.270 & 0.289\\
+188 & RED & 3.1 & 0.251 & 0.270\\
+189 & RED & 3.3 & 0.235 & 0.254\\
+190 & RED & 3.4 & 0.218 & 0.236\\
+191 & RED & 3.6 & 0.201 & 0.219\\
+192 & RED & 3.7 & 0.188 & 0.205\\
+193--200 & \multicolumn{4}{c}{\emph{in execution --- completed in final version}}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two distinct failure modes appear, and distinguishing them is the most
+practically useful finding so far.
+
+\paragraph{Local-coast proximity of the early IIP} For tens of
+kilometers beyond the launch danger area, the IIP trace of \emph{any}
+southward launch from Santa Elena remains within ${\sim}1$--4~km of the
+local Ecuadorian coastline---the trace needs time to move offshore.
+Under the H2 criterion as literally written (``${\geq}50$~km from
+\emph{every} coastline''), this alone makes all azimuths RED. Real range
+practice handles the near field with hazard areas and flight-termination
+criteria rather than distance thresholds; if H2 is re-scoped to the
+\emph{downrange} corridor (its evident intent---the study's own
+knowledge-gap analysis asks about ``the margin to the Peruvian coast''),
+this failure mode moves from the corridor verdict to launch-area design.
+
+\paragraph{Talara-bulge encroachment by short-fall dispersions} Stage-1
+drop points of underperforming samples (low thrust/$I_{sp}$ draws
+$\rightarrow$ early MECO $\rightarrow$ shorter ballistic range) migrate
+up-track toward the launch site---and the $185$--$195^{\circ}$ tracks
+pass the westernmost bulge of the Peruvian coast at Talara
+($4.6^{\circ}$S, $81.3^{\circ}$W). Violating drops cluster at
+$4$--$5^{\circ}$S, $81.2$--$81.7^{\circ}$W, within 0--40~km of that
+coast. At the study's dispersion magnitudes this occurs with probability
+0.19--0.30 at $185$--$192^{\circ}$, decreasing monotonically as azimuth
+rotates the track offshore. This is a quantitative, geographically
+specific constraint: the corridor's binding feature is not the nominal
+trace (which clears Peru comfortably) but the \emph{up-track tail of the
+stage-1 drop dispersion against the Talara bulge}.
+
+\paragraph{Interpretive caveat} These probabilities are
+\textbf{free-flight drop dispersion fractions, not casualty
+expectations}. Real range safety terminates an off-nominal vehicle long
+before its instantaneous impact point reaches protected areas; a
+$1\sigma$-level thrust shortfall in reality produces a destruct
+decision, not a booster drifting toward Talara.
+$P_{\mathrm{viol}}$ as computed is a \emph{conservative screening
+indicator} of how much of the dispersion ellipse encroaches on protected
+geography---appropriate for prefeasibility, unsuitable for licensing.
+The formal H2 verdict will report it as such, alongside sensitivity to
+the dispersion magnitudes, the launch-area radius, and the clearance
+threshold.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.72\textwidth]{fig4_iip_traces.png}
+\caption{Published IIP traces (quantized to $0.1^{\circ}$, dual-use
+policy enforced in code) for azimuths $189$--$195^{\circ}$ and the
+ascent ground track of the SSO reference mission. The traces run south
+over open Pacific, west of the Peruvian coast.}
+\label{fig:iip}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.8\textwidth]{fig5_corridor_map.png}
+\caption{Corridor verdict map for the S1 southward sweep ($N=2000$ per
+azimuth) against the pinned Natural Earth coastline and settlements
+${\geq}1000$ inhabitants. The red square marks the Talara coastal bulge
+where violating stage-1 drop samples cluster.}
+\label{fig:map}
+\end{figure}
+
+\section{Limitations}
+\label{sec:limits}
+
+Beyond the stated scope restrictions (3-DOF, open-loop guidance): the
+vehicle is a parametric class representative, so absolute payload
+numbers carry the sizing assumptions; the 3-DOF fast bias
+(${\sim}2$--2.5\,\% on insertion speed against historical flights)
+argues for cross-site comparisons rather than absolute performance
+claims; stage-1 ballistic drops assume an intact stage with the
+full-vehicle drag model; the wind model is a steady equivalent vector,
+not a profile; ERA5-based climate work (H4) has not yet run and
+reanalysis may not resolve coastal microclimate; and the Natural Earth
+coastline/population data, while version-pinned, carry their own
+resolution limits (a sensitivity analysis over clearance buffers is part
+of campaign C2).
+
+\section{Future work: the decisive campaigns}
+\label{sec:future}
+
+With the C0 gates passed, the pre-registered campaigns run next:
+\textbf{C1} (full factorial: 6 sites $\times$ 4 orbits $\times$ 3
+vehicle classes $\times$ 2 propellants $\times$ 200 MC replicas
+$\rightarrow$ H1 verdict with bootstrap CIs and Holm--Bonferroni
+correction), \textbf{C2} (S1 corridor at $N=2000$ with
+dispersion-magnitude sensitivity $\rightarrow$ H2 verdict), \textbf{C3}
+(eastward corridors and parametric doglegs from S1 and from S7 at
+100--1000~km offshore $\rightarrow$ H3), \textbf{C4} (10-year ERA5
+hourly availability, identical commit criteria across sites
+$\rightarrow$ H4, preliminary label), and \textbf{C5} (ablations: no
+rotation, no $J_2$, exponential atmosphere---isolating each model
+component's contribution to the conclusions).
+
+\section{Reproducibility statement}
+\label{sec:repro}
+
+EQLS is MIT-licensed Python ($\geq3.11$; NumPy/SciPy/pydantic core).
+Every number and figure in this paper regenerates from a frozen run
+directory or a single CLI command:
+
+\begin{small}
+\begin{verbatim}
+pip install -e . && pytest                     # 95 tests
+eqls validate --gates all                      # C0.1 / C0.2 / C0.3
+eqls run configs/missions/s1_sso500.yaml       # Table 2, col. 1
+eqls run configs/missions/s7_eq500.yaml        # Table 2, col. 2
+eqls compare --sites s7 --sites kourou --orbit eq500   # Table 3
+eqls corridors --site s1 --sweep 185:200:1 --mc 2000   # Table 4
+eqls visualize <run_id> --mode 3d|profile|dv           # Figs. 1-3
+\end{verbatim}
+\end{small}
+
+Geodata versions are pinned by SHA-256 in \texttt{data/VERSIONS.md}. A
+release with DOI (code $+$ \texttt{eqls-results-v1} dataset) accompanies
+the final version.
+
+\section*{Acknowledgments}
+The parent prefeasibility study is the source of all site parameters
+and hypotheses. [Funding / reviewers --- to be completed.]
+
+\begin{thebibliography}{9}
+\bibitem{prefeasibility2026} \emph{Estudio T\'ecnico de Prefactibilidad:
+Viabilidad de lanzamientos espaciales orbitales desde Ecuador},
+multidisciplinary research report, July 2026.
+\bibitem{vallado} D.~A. Vallado, \emph{Fundamentals of Astrodynamics and
+Applications}, 4th ed., Microcosm Press, 2013.
+\bibitem{curtis} H.~D. Curtis, \emph{Orbital Mechanics for Engineering
+Students}, 3rd ed., Butterworth-Heinemann, 2014.
+\bibitem{scipy} P.~Virtanen et al., ``SciPy 1.0: fundamental algorithms
+for scientific computing in Python,'' \emph{Nature Methods} 17,
+261--272, 2020.
+\bibitem{us76} \emph{U.S. Standard Atmosphere, 1976}, NOAA/NASA/USAF,
+NASA-TM-X-74335, 1976.
+\bibitem{naturalearth} Natural Earth, public-domain map dataset v5.x
+(coastline 10~m; populated places 10~m simple), SHA-256 pinned;
+GHSL (JRC) planned for population-grid refinement.
+\bibitem{nsf} NASASpaceflight.com, Electron launch coverage and flight
+timelines (MECO ${\sim}$T+2:35, SECO ${\sim}$T+9:32, kick-stage
+circularization), 2020--2023.
+\bibitem{sfn} Spaceflight Now, ``Launch timeline for the Electron
+rocket's second test flight,'' December 2017.
+\bibitem{userguides} Rocket Lab, \emph{Electron Payload User's Guide}
+(public edition); SpaceX, Falcon 9 public specifications, spacex.com.
+\end{thebibliography}
+
+\end{document}
