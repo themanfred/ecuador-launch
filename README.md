@@ -19,6 +19,8 @@ planet, pointed at the real map of the South American coast.
 **→ [The equator is not a business plan](docs/blog/ecuador_spaceport_aeon.md)** — the
 main output of this project, written in plain language for a general reader.
 
+Or read the [**Medium article**](https://medium.com/@tfreundp/the-equator-is-not-a-business-plan-486c5f996b79?postPublishedType=repub)
+
 In one paragraph: the equatorial advantage is real, worth about five per cent of a
 launch's energy, and that five per cent is at once a fortune and almost nothing
 depending on which way you point the rocket. Launched *east* — the direction that
