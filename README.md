@@ -6,6 +6,7 @@
 *Leer en español: [README.es.md](README.es.md)*
 
 ---
+<img width="1672" height="941" alt="ChatGPT Image Jul 12, 2026, 11_06_44 PM" src="https://github.com/user-attachments/assets/c0800386-8174-4adb-a97e-43d810724a87" />
 
 This repository is a piece of research and the simulator built to check it. The
 research asks a plain question — Ecuador sits on the equator, the best latitude
