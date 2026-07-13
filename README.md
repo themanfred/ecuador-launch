@@ -1,35 +1,69 @@
-# EQLS — Ecuador Equatorial Launch Simulator
+# The equator is not a business plan
+
+*Does it make sense to launch rockets from Ecuador? A reproducible answer, and the open-source simulator that backs it.*
 
 *Leer en español: [README.es.md](README.es.md)*
 
-Open, reproducible **3-DOF + Monte Carlo** simulator that quantifies the
-advantages and disadvantages of orbital launches from Ecuador (Santa
-Elena `s1`, Pacific offshore platform `s7`) against reference sites
-(Kourou, KSC, Vandenberg, Alcântara).
+---
 
-> **Scope disclaimer.** This is a civil *prefeasibility* tool: 3-DOF
-> point-mass dynamics over a rotating Earth, open-loop parametric
-> guidance, open-literature physics only (Vallado, Curtis, US Standard
-> Atmosphere 1976). It is **not** an operational guidance tool: no
-> 6-DOF, no closed-loop control, IIP traces published at >= 0.1 deg,
-> dispersions only as aggregated ellipses.
+This repository is a piece of research and the simulator built to check it. The
+research asks a plain question — Ecuador sits on the equator, the best latitude
+on Earth for launching rockets, so should it build a spaceport? — and answers it
+not with opinion but with the equations of a rocket climbing away from a rotating
+planet, pointed at the real map of the South American coast.
 
-## What it does
+## Start here: the essay
 
-- 3-DOF ascent propagation in ECI (point-mass gravity + J2, US76
-  atmosphere, rotating-atmosphere drag, pressure-interpolated thrust),
-  DOP853 with rtol = atol = 1e-9 and explicit flight events.
-- Delta-v budgets decomposed as gravity / aero / steering losses +
-  Earth-rotation contribution, with a numerical closure check.
-- Maximum payload per site x azimuth x orbit (bounded bisection).
-- IIP traces and GREEN/AMBER/RED corridor classification against
-  coastlines (Natural Earth) and populated places (>1000 inhabitants).
-- LHS Monte Carlo dispersion campaigns with 1/2/3-sigma stage-drop
-  ellipses (aggregated output only).
-- ERA5 launch-window availability comparison (preliminary, H4).
-- 3-D trajectory visualization (matplotlib static / plotly HTML),
-  profile figures, folium corridor maps.
-- Full provenance: resolved config + hash + seed + versions per run.
+**→ [The equator is not a business plan](docs/blog/ecuador_spaceport_aeon.md)** — the
+main output of this project, written in plain language for a general reader.
+
+In one paragraph: the equatorial advantage is real, worth about five per cent of a
+launch's energy, and that five per cent is at once a fortune and almost nothing
+depending on which way you point the rocket. Launched *east* — the direction that
+collects the prize — Ecuador's rockets would cross the Andes, the Amazon and three
+neighbouring countries while still low and fully fuelled, which no range-safety
+authority would license. The one direction Ecuador can actually use, *south* to
+sun-synchronous orbit, is exactly where the equatorial advantage is worth nothing.
+And a Monte Carlo analysis turns up the finding no qualitative study had put a
+number to: the one viable southward corridor is clean on average but pinched in the
+tail, where under-performing first stages fall short against a westward bulge of the
+Peruvian coast at Talara. Every number and figure in the essay regenerates from a
+command in this repository — see [Reproduce the essay](#reproduce-the-essay).
+
+## What's in this repository
+
+| Path | What it is |
+|---|---|
+| [`docs/blog/`](docs/blog/) | **The essay** and its figures — the headline research output |
+| [`src/eqls/`](src/eqls/) | **EQLS**, the 3-DOF launch simulator (library + `eqls` CLI) |
+| [`docs/paper/`](docs/paper/) | The academic preprint (LaTeX + PDF) for a technical audience |
+| [`configs/`](configs/) | Every scenario as YAML — sites, vehicles, missions, campaigns |
+| [`scripts/`](scripts/) | Reproduce the corridor sweep and the essay figures |
+| [`tests/`](tests/) | 95-test suite (unit, integration, regression, validation) |
+| `Prefactibilidad_Lanzamientos_Orbitales_Ecuador.docx` | The prefeasibility study — the regulatory, economic and environmental groundwork the essay summarises |
+
+## How the simulator works
+
+EQLS models the rocket as a single point with mass — position, velocity, and a fuel
+gauge — flown over a rotating Earth with realistic gravity (point-mass + J2, the
+equatorial bulge that tugs orbits sideways), the US Standard Atmosphere 1976, and
+engines whose thrust responds to ambient pressure. Integration is DOP853 at
+`rtol = atol = 1e-9` with explicit terminal events at every flight discontinuity
+(staging, fairing jettison, cutoff, impact).
+
+It is **three-degrees-of-freedom** by design: it captures energy, losses, and
+trajectory geometry — the things a siting decision turns on — and deliberately does
+**not** model moment-to-moment steering, because that is where an operational
+guidance tool begins and an open project has no business building one. Concretely:
+no 6-DOF, no closed-loop control, published impact traces quantised to ≥ 0.1°, and
+dispersions released only as aggregated ellipses. These limits are enforced in code.
+
+From that core it produces: decomposed Δv budgets (gravity / aero / steering losses
++ Earth-rotation contribution, with a numerical closure check); maximum payload per
+site × azimuth × orbit; instantaneous-impact-point traces and GREEN/AMBER/RED
+corridor verdicts against Natural Earth coastlines and populated places; Latin-
+hypercube Monte Carlo dispersion campaigns with 1/2/3-σ stage-drop ellipses; and a
+preliminary ERA5 launch-window comparison.
 
 ## Install
 
@@ -38,48 +72,63 @@ conda env create -f environment.yml
 conda activate eqls
 pip install -e .
 # or, minimal:
-pip install -e ".[io,viz,cli,dev]"
+pip install -e ".[io,viz,geo,cli,dev]"
 ```
 
-## Quick start
+## Reproduce the essay
+
+Every claim in the essay maps to a command. All runs freeze their config, seed, and
+provenance under `experiments/`.
 
 ```bash
-pytest -m "not slow" -q          # unit/integration tests
-eqls validate --gates c0.1       # analytic-orbit gate (<1e-6)
-eqls run configs/missions/s1_sso500.yaml
-eqls visualize <run_id> --mode 3d
-eqls visualize <run_id> --mode profile
-eqls compare --sites s1 --sites s7 --sites kourou --orbit eq500
-eqls corridors --site s1 --sweep 185:200:1
-eqls reproduce fig-1             # figure registry (regeneration commands)
+# 1. Trust, then verify — the validation gates (must pass before any campaign)
+eqls validate --gates all
+#    C0.1 analytic orbit (2.3e-11), C0.2 Electron SSO (1.5%), C0.3 Falcon 9 LEO (0.6%)
+
+# 2. The three payload numbers (475 / 474 / 254 kg)
+eqls run configs/missions/s7_eq500.yaml      # east, offshore platform  -> ~475 kg class
+eqls compare --sites s7 --sites kourou --orbit eq500   # S7 vs Kourou: the ~0.3% gap
+eqls run configs/missions/s1_sso500.yaml     # south to SSO from Santa Elena -> 254 kg
+
+# 3. The southward corridor and the Talara tail (Monte Carlo, N=2000/azimuth)
+python scripts/run_corridor_sweep.py 185 200   # full sweep (long; ~1.5 h on a laptop)
+python scripts/merge_corridor_sweep.py         # consolidate into one verdict table
+
+# 4. Regenerate the essay's four figures, then rebuild the essay page
+python scripts/render_essay_figures.py         # -> docs/blog/figures/*.png
+python scripts/build_essay_html.py essay.html  # self-contained HTML with figures inlined
+
+# 5. Look at any single flight
+eqls visualize <run_id> --mode 3d       # 3-D ascent around the Earth
+eqls visualize <run_id> --mode profile  # altitude / velocity / mass / q / accel / Mach
+eqls visualize <run_id> --mode dv       # the delta-v budget
 ```
 
-Every scenario is a YAML file under `configs/`; every run freezes its
-resolved config, seed and provenance under `experiments/`.
+Run `pytest -m "not slow" -q` for the fast test suite.
 
 ## Validation gates (C0)
 
-Campaigns C1-C5 must not run until C0 passes:
+Scientific campaigns C1–C5 must not run until the C0 gates pass — the software
+enforces this, and the full failure history (two gates failed before they passed,
+and why) is written up in [`docs/validation.md`](docs/validation.md):
 
-1. **C0.1** analytic circular orbit at 500 km (v = 7 612.6 m/s,
-   T = 5 677 s) to < 1e-6 relative — automated in CI.
-2. **C0.2** Electron-class SSO and **C0.3** Falcon 9-class LEO
-   reproduction within 5 % on t_SECO and insertion velocity
-   (`eqls validate --gates all`; see `docs/validation.md` for data
-   provenance and current status).
+1. **C0.1** — analytic circular orbit at 500 km (v = 7 612.6 m/s, T = 5 677 s) to
+   < 1e-6 relative error. Automated in CI.
+2. **C0.2 / C0.3** — reproduce publicly documented Electron (SSO) and Falcon 9 (LEO)
+   ascents within 5 % on time-to-cutoff and insertion velocity.
 
-## Data
+## Data and reproducibility
 
-Geodata (Natural Earth, GHSL) and ERA5 are **not** bundled; see
-[data/VERSIONS.md](data/VERSIONS.md) for pinned versions and download
-instructions. Never commit CDS credentials.
+Geodata (Natural Earth coastlines and populated places) and ERA5 climate data are
+**not** bundled; [`data/VERSIONS.md`](data/VERSIONS.md) pins the exact versions by
+SHA-256 and gives download instructions. Never commit CDS/Copernicus credentials.
 
-## Data labeling
+Every reported value is labelled `[D]` (published data), `[E]` (computed estimate),
+or `[ASSUMPTION]` (modelling assumption). Design decisions and every discrepancy with
+the source study are logged in [`docs/decisions.md`](docs/decisions.md).
 
-All reported values are labeled `[D]` (published data), `[E]`
-(computed estimate) or `[ASSUMPTION]` (modeling assumption), inherited
-from the parent prefeasibility study.
+## Author and license
 
-## License
-
-MIT — see [LICENSE](LICENSE).
+By **Thomas Freund**. MIT license — see [LICENSE](LICENSE). The simulator, the
+essay, the preprint, and the prefeasibility study are released together so that
+every claim can be traced to the physics and the data behind it.

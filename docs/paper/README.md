@@ -17,12 +17,18 @@ Any of:
    `tectonic eqls_preprint.tex` — downloads packages on first run.
 3. **TeX Live / MiKTeX**: `pdflatex eqls_preprint.tex` (run twice for refs).
 
+This preprint is the technical companion to the essay
+[`docs/blog/ecuador_spaceport_aeon.md`](../blog/ecuador_spaceport_aeon.md),
+which presents the same findings for a general audience.
+
 ## Pending before submission
 
-- Author name/affiliation and acknowledgments placeholders.
-- Table 4 rows for azimuths 193–200° (sweep in execution; update from
-  `experiments/corridors/full_sweep_s1_sso500_mc2000.json` via
-  `scripts/merge_corridor_sweep.py`, then re-render Fig. 5 with
-  `scripts/render_corridor_map.py`).
+- Affiliation (currently "Independent researcher, Ecuador") and the
+  acknowledgments funding line.
 - Campaign C1–C5 results and formal H1–H4 verdicts (Sections 5, 7).
 - DOI for the code + dataset release (Zenodo).
+
+The full corridor sweep (Table 4, azimuths 185–200° at N = 2000) and its
+map (Fig. 5) are complete; regenerate with
+`python scripts/merge_corridor_sweep.py` and
+`python scripts/render_corridor_map.py`.

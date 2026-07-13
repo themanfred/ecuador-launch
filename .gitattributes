@@ -1,0 +1,10 @@
+# Normalise line endings across platforms; keep binaries intact.
+* text=auto eol=lf
+
+*.png  binary
+*.jpg  binary
+*.pdf  binary
+*.docx binary
+*.parquet binary
+*.nc   binary
+*.ipynb text
