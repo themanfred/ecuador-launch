@@ -30,6 +30,11 @@ tracking = ["mlflow>=2.9"]
 dev = ["pytest>=7.4", "pytest-cov>=4.1", "hypothesis>=6.90", "ruff>=0.1", "mypy>=1.7"]
 all = ["eqls[io,viz,geo,climate,cli,stats,tracking,dev]"]
 
+[project.urls]
+Homepage = "https://github.com/themanfred/ecuador-launch"
+Repository = "https://github.com/themanfred/ecuador-launch"
+Essay = "https://github.com/themanfred/ecuador-launch/blob/main/docs/blog/ecuador_spaceport_aeon.md"
+
 [project.scripts]
 eqls = "eqls.cli:main"
 

@@ -2,6 +2,7 @@
 
 *¿Tiene sentido lanzar cohetes desde Ecuador? Una respuesta reproducible, y el simulador de código abierto que la respalda.*
 
+**Repositorio:** <https://github.com/themanfred/ecuador-launch> · **Licencia:** MIT ·
 *Read in English: [README.md](README.md)*
 
 ---

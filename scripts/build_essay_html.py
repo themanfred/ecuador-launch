@@ -16,6 +16,9 @@ MD = ROOT / "docs/blog/ecuador_spaceport_aeon.md"
 
 def inline(s: str) -> str:
     s = html.escape(s, quote=False)
+    # [text](https://url) -> anchor (before bold/italic; urls carry no asterisks)
+    s = re.sub(r"\[([^\]]+)\]\((https?://[^)]+)\)",
+               r'<a href="\2">\1</a>', s)
     s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)
     s = re.sub(r"\*(.+?)\*", r"<em>\1</em>", s)
     return s
@@ -67,6 +70,10 @@ def build() -> str:
             flush()
             out.append("<hr>")
             continue
+        if ln.startswith("> "):  # blockquote -> styled callout box
+            flush()
+            out.append(f'<div class="repo-callout">{inline(ln[2:].strip())}</div>')
+            continue
         if ln.strip() == "":
             flush()
             continue
@@ -95,7 +102,11 @@ hr {{ border:0; border-top:1px solid var(--line); margin:2.6rem auto; width:38%;
 figure {{ margin:2.2rem 0; }}
 figure img {{ width:100%; height:auto; border-radius:4px; background:#fff; border:1px solid var(--line); }}
 figcaption {{ font:0.82rem/1.55 system-ui, sans-serif; color:var(--muted); margin-top:.6rem; }}
+a {{ color:var(--accent); text-underline-offset:2px; }}
 main > p:last-of-type {{ font-size:.88rem; line-height:1.6; color:var(--muted); }}
+.repo-callout {{ font:0.95rem/1.6 system-ui, sans-serif; background:color-mix(in srgb, var(--accent) 8%, transparent);
+  border:1px solid var(--line); border-radius:8px; padding:1rem 1.2rem; margin:2.4rem 0; }}
+.repo-callout a {{ font-weight:600; }}
 </style>
 <main>
 <header>

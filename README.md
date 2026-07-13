@@ -2,6 +2,7 @@
 
 *Does it make sense to launch rockets from Ecuador? A reproducible answer, and the open-source simulator that backs it.*
 
+**Repository:** <https://github.com/themanfred/ecuador-launch> · **License:** MIT ·
 *Leer en español: [README.es.md](README.es.md)*
 
 ---
