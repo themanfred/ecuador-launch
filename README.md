@@ -21,7 +21,8 @@ main output of this project, written in plain language for a general reader.
 
 Or read the [**Medium article**](https://medium.com/@tfreundp/the-equator-is-not-a-business-plan-486c5f996b79?postPublishedType=repub)
 
-In one paragraph: the equatorial advantage is real, worth about five per cent of a
+## **TLDR**
+the equatorial advantage is real, worth about five per cent of a
 launch's energy, and that five per cent is at once a fortune and almost nothing
 depending on which way you point the rocket. Launched *east* — the direction that
 collects the prize — Ecuador's rockets would cross the Andes, the Amazon and three
